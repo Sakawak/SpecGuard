@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#13223b" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" />
+  <title>SpecGuard AI v2.3 — Full E&amp;I Offline Auditor</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --card2:#263349; --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --gold:#facc15; --crit:#ef4444; --maj:#f59e0b; --min:#3b82f6; --ok:#22c55e; --border:#334155; }
+    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); padding-bottom:78px; }
+    header { position:sticky; top:0; z-index:20; background:#13223b; padding:14px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+    header h1 { margin:0; font-size:18px; } header h1 span { color:var(--accent); }
+    .badge { background:rgba(34,197,94,0.18); color:var(--ok); border:1px solid rgba(34,197,94,0.4); padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; }
+    main { max-width:720px; margin:0 auto; padding:14px; }
+    .tab-panel { display:none; } .tab-panel.active { display:block; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:14px; }
+    .card h2 { margin:0 0 10px; font-size:15px; color:var(--accent); }
+    label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
+    input, select { width:100%; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:14px; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .btn { width:100%; border:none; border-radius:10px; padding:12px; font-size:14px; font-weight:700; cursor:pointer; margin-top:10px; }
+    .btn-primary { background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff; }
+    .btn-gold { background:linear-gradient(135deg,#eab308,#ca8a04); color:#0f172a; }
+    .btn-outline { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+    .kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:14px; }
+    .kpi { background:var(--card2); border-radius:10px; padding:10px 6px; text-align:center; }
+    .kpi .val { font-size:20px; font-weight:800; } .kpi .lbl { font-size:11px; color:var(--muted); }
+    .finding { background:var(--bg); border-left:4px solid var(--min); border-radius:10px; padding:12px; margin-bottom:10px; }
+    .finding.CRITICAL { border-left-color:var(--crit); } .finding.MAJOR { border-left-color:var(--maj); }
+    .pill { display:inline-block; font-size:10px; font-weight:800; padding:2px 8px; border-radius:999px; margin-right:6px; }
+    .pill.CRITICAL { background:rgba(239,68,68,0.2); color:#fca5a5; }
+    .pill.MAJOR { background:rgba(245,158,11,0.2); color:#fcd34d; }
+    .pill.MINOR { background:rgba(59,130,246,0.2); color:#93c5fd; }
+    .pill.DISC { background:rgba(56,189,248,0.18); color:#7dd3fc; }
+    .small { font-size:12px; color:var(--muted); }
+    pre.email-box { white-space:pre-wrap; background:var(--bg); padding:12px; border-radius:10px; border:1px solid var(--border); font-size:12.5px; line-height:1.5; }
+    nav.bottom-nav { position:fixed; bottom:0; left:0; right:0; z-index:30; background:#13223b; border-top:1px solid var(--border); display:grid; grid-template-columns:repeat(4,1fr); }
+    nav.bottom-nav button { background:none; border:none; color:var(--muted); padding:10px 4px; font-size:11px; font-weight:600; cursor:pointer; }
+    nav.bottom-nav button.active { color:var(--accent); border-top:2px solid var(--accent); }
+    .status-msg { margin-top:10px; font-size:13px; color:var(--gold); }
+    .folder-box { border:2px dashed var(--accent); border-radius:12px; padding:12px; background:rgba(56,189,248,0.06); margin-bottom:10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Spec<span>Guard</span> AI <small style="font-size:11px;color:var(--gold)">v2.3</small></h1>
+    <span class="badge">FULL E&amp;I OFFLINE</span>
+  </header>
+
+  <main>
+    <section id="tab-audit" class="tab-panel active">
+      <div class="card">
+        <h2>1. Full E&amp;I Audit From Phone Folder</h2>
+        <label>Project Name</label>
+        <input id="project_name" value="North Safa / M36 E&I Package" />
+
+        <div class="folder-box">
+          <label style="margin-top:0;color:var(--accent);font-weight:700;">Select Project Folder (Auto-Detects Cable Schedule, BOM, MCC Load List, Inst Index, I/O List, PDF, Word, DXF &amp; Images)</label>
+          <input type="file" id="folder_input" webkitdirectory directory multiple />
+        </div>
+
+        <details>
+          <summary class="small" style="cursor:pointer;margin-bottom:6px;">Or pick individual E&amp;I files manually</summary>
+          <label>Cable Schedule (.xlsx / .csv)</label>
+          <input type="file" id="file_schedule" accept=".xlsx,.csv" />
+          <label>Vendor BOM (.xlsx / .csv)</label>
+          <input type="file" id="file_bom" accept=".xlsx,.csv" />
+          <label>MCC Load List &amp; Breakers (.xlsx / .csv)</label>
+          <input type="file" id="file_loadlist" accept=".xlsx,.csv" />
+          <label>Instrument Index (.xlsx / .csv)</label>
+          <input type="file" id="file_inst" accept=".xlsx,.csv" />
+          <label>PLC / DCS I/O List (.xlsx / .csv)</label>
+          <input type="file" id="file_io" accept=".xlsx,.csv" />
+          <label>PDFs (Text/SLD/Scans), Word (.docx), DXF or Images</label>
+          <input type="file" id="file_docs" accept=".pdf,.docx,.txt,.dxf,.png,.jpg,.jpeg,.webp" multiple />
+        </details>
+
+        <div class="row">
+          <div><label>Ambient (°C)</label><input type="number" id="ambient_c" value="50" /></div>
+          <div><label>Grouped Circuits</label><input type="number" id="circuits_grouped" value="3" /></div>
+        </div>
+
+        <button class="btn btn-primary" onclick="handleFolderOrFiles()">Run Full E&amp;I Audit</button>
+        <button class="btn btn-gold" onclick="runDemo()">Run 1-Click Full E&amp;I Demo</button>
+        <div id="audit_status" class="status-msg"></div>
+      </div>
+
+
+      <div class="card">
+        <details>
+          <summary style="cursor:pointer;font-size:14px;font-weight:700;color:var(--accent);">Download Blank E&amp;I Excel Templates (Works Offline)</summary>
+          <p class="small" style="margin:8px 0;">Save these 5 standard templates into a folder on your phone, fill them, then select that folder above.</p>
+          <a class="btn btn-outline" style="display:block;text-align:center;text-decoration:none;" href="./templates/01_Cable_Schedule_Template.xlsx" download>1. Cable Schedule (.xlsx)</a>
+          <a class="btn btn-outline" style="display:block;text-align:center;text-decoration:none;" href="./templates/02_Vendor_BOM_Template.xlsx" download>2. Vendor BOM (.xlsx)</a>
+          <a class="btn btn-outline" style="display:block;text-align:center;text-decoration:none;" href="./templates/03_MCC_Load_List_Template.xlsx" download>3. MCC Load List &amp; Breakers (.xlsx)</a>
+          <a class="btn btn-outline" style="display:block;text-align:center;text-decoration:none;" href="./templates/04_Instrument_Index_Template.xlsx" download>4. Instrument Index (.xlsx)</a>
+          <a class="btn btn-outline" style="display:block;text-align:center;text-decoration:none;" href="./templates/05_PLC_DCS_IO_List_Template.xlsx" download>5. PLC / DCS I/O List (.xlsx)</a>
+        </details>
+      </div>
+
+      <div id="results_box" style="display:none;">
+        <div class="kpi-grid">
+          <div class="kpi"><div class="val" id="k_score" style="color:var(--accent)">0%</div><div class="lbl">Score</div></div>
+          <div class="kpi"><div class="val" id="k_crit" style="color:var(--crit)">0</div><div class="lbl">Critical</div></div>
+          <div class="kpi"><div class="val" id="k_maj" style="color:var(--maj)">0</div><div class="lbl">Major</div></div>
+          <div class="kpi"><div class="val" id="k_min" style="color:var(--min)">0</div><div class="lbl">Minor</div></div>
+        </div>
+        <div class="card">
+          <h2>Export Deliverables</h2>
+          <button class="btn btn-primary" onclick="downloadExcel()">Download 5-Tab E&amp;I CRS Excel (.xls)</button>
+          <button class="btn btn-outline" onclick="copyEmail()">Copy Contractual Email (BLUF)</button>
+        </div>
+        <div id="vision_card" class="card" style="display:none;">
+          <h2>AI Drawing / Scanned PDF Vision Analysis</h2>
+          <pre id="vision_preview" class="email-box"></pre>
+        </div>
+        <div class="card"><h2>E&amp;I Discrepancies</h2><div id="findings_list"></div></div>
+        <div class="card"><h2>Contractual Email</h2><pre id="email_preview" class="email-box"></pre></div>
+      </div>
+    </section>
+
+    <section id="tab-calc" class="tab-panel">
+      <div class="card">
+        <h2>Electrical: IEC 60364-5-52 Cable &amp; Breaker Sizing</h2>
+        <div class="row">
+          <div><label>Size (mm²)</label><input type="number" id="c_size" value="16" /></div>
+          <div><label>Length (m)</label><input type="number" id="c_len" value="145" /></div>
+        </div>
+        <div class="row">
+          <div><label>Voltage (V)</label><input type="number" id="c_volt" value="400" /></div>
+          <div><label>Load (kW)</label><input type="number" id="c_kw" value="30" /></div>
+        </div>
+        <div class="row">
+          <div><label>Ambient (°C)</label><input type="number" id="c_amb" value="50" /></div>
+          <div><label>Grouped</label><input type="number" id="c_grp" value="3" /></div>
+        </div>
+        <button class="btn btn-primary" onclick="runIecCalc()">Verify Cable &amp; Breaker</button>
+        <div id="calc_out" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="card">
+        <h2>Instrumentation: 4-20mA Loop Resistance Check</h2>
+        <div class="row">
+          <div><label>Cable Size (mm²)</label><select id="l_size"><option value="0.5">0.5</option><option value="0.75">0.75</option><option value="1.0">1.0</option><option value="1.5" selected>1.5</option><option value="2.5">2.5</option></select></div>
+          <div><label>One-Way Length (m)</label><input type="number" id="l_len" value="450" /></div>
+        </div>
+        <div class="row">
+          <div><label>Supply (V DC)</label><input type="number" id="l_v" value="24" /></div>
+          <div><label>Min Tx Voltage (V)</label><input type="number" id="l_vmin" value="12" /></div>
+        </div>
+        <div class="row">
+          <div><label>PLC Input R (Ω)</label><input type="number" id="l_rload" value="250" /></div>
+          <div><label>IS Barrier R (Ω)</label><input type="number" id="l_rbar" value="300" /></div>
+        </div>
+        <button class="btn btn-primary" onclick="runLoopCalc()">Verify 4-20mA Loop</button>
+        <div id="loop_out" style="margin-top:12px;"></div>
+      </div>
+      <div class="card">
+        <h2>Cable Tray Fill &amp; Sizing (NEMA VE-1 / IEC 60364-5-52)</h2>
+        <div class="row">
+          <div><label>Tray Width (mm)</label><select id="t_width"><option value="150">150</option><option value="200">200</option><option value="300" selected>300</option><option value="450">450</option><option value="600">600</option><option value="750">750</option><option value="900">900</option></select></div>
+          <div><label>Tray Depth (mm)</label><select id="t_depth"><option value="50">50</option><option value="75">75</option><option value="100" selected>100</option></select></div>
+        </div>
+        <div class="row">
+          <div><label>Max Fill Limit (%)</label><input type="number" id="t_limit" value="40" /></div>
+          <div><label>Future Spare (%)</label><input type="number" id="t_spare" value="20" /></div>
+        </div>
+        <label>Add Cable Group to Tray</label>
+        <div class="row">
+          <input id="t_label" placeholder="e.g. 4Cx25mm2 SWA" value="4C x 25mm² SWA" />
+          <div class="row" style="gap:6px;">
+            <input type="number" id="t_od" placeholder="OD mm" value="25.5" />
+            <input type="number" id="t_qty" placeholder="Qty" value="3" />
+          </div>
+        </div>
+        <button class="btn btn-outline" onclick="addTrayCable()">+ Add Cable Group</button>
+        <div id="tray_cable_list" style="margin-top:10px;"></div>
+        <button class="btn btn-primary" onclick="runTrayCalc()">Calculate Tray Fill</button>
+        <div id="tray_out" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <section id="tab-history" class="tab-panel">
+      <div class="card">
+        <h2>Offline Audit History (IndexedDB)</h2>
+        <button class="btn btn-outline" onclick="loadHistory()">Refresh</button>
+        <div id="history_list" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <h2>Free AI Keys (Vision for Scanned PDFs/Drawings + Email Polish)</h2>
+        <p class="small">Add a free <strong>Google Gemini</strong> key to read Scanned PDFs, SLD/P&amp;ID Drawings &amp; Photos via Vision AI. All Excel, Word (.docx), and Text PDF audits work 100% offline.</p>
+        <label>AI Provider</label>
+        <select id="ai_provider">
+          <option value="none">Offline Only (Default)</option>
+          <option value="gemini">Google Gemini (Free — Supports PDF Drawings &amp; Vision)</option>
+          <option value="groq">Groq (Llama 3.3 70B Free — Text Only)</option>
+          <option value="openrouter">OpenRouter (Free — Text Only)</option>
+        </select>
+        <label>API Key (Stored Locally Only)</label>
+        <input type="password" id="ai_key" placeholder="Paste API key..." />
+        <button class="btn btn-primary" onclick="saveSettings()">Save API Key</button>
+        <div id="settings_msg" class="status-msg"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="active" onclick="switchTab('audit', this)">Audit</button>
+    <button onclick="switchTab('calc', this)">E&amp;I Calc</button>
+    <button onclick="switchTab('history', this)">History</button>
+    <button onclick="switchTab('settings', this)">AI Keys</button>
+  </nav>
+  <script src="./app.js"></script>
+</body>
+</html>
